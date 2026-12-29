@@ -20,7 +20,16 @@ public class TodoService {
     private final TodoRepository repository;
 
     public List<TodoResponse> findAll() {
-        return repository.findAllByOrderByCreatedAtAscIdAsc().stream().map(TodoResponse::from).toList();
+        return findAll(TodoStatus.ALL);
+    }
+
+    public List<TodoResponse> findAll(TodoStatus status) {
+        List<Todo> todos = switch(status) {
+            case ACTIVE -> repository.findByCompletedOrderByCreatedAtAscIdAsc(false);
+            case COMPLETED -> repository.findByCompletedOrderByCreatedAtAscIdAsc(true);
+            case ALL -> repository.findAllByOrderByCreatedAtAscIdAsc();
+        };
+        return todos.stream().map(TodoResponse::from).toList();
     }
 
     public TodoResponse findById(Long id) {
@@ -53,3 +62,4 @@ public class TodoService {
         return repository.findById(id).orElseThrow(() -> new NotFoundException("Todo " + id + " not found"));
     }
 }
+

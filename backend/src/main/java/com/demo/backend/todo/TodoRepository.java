@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TodoRepository extends JpaRepository<Todo, Long> {
 
     List<Todo> findAllByOrderByCreatedAtAscIdAsc();
+
+    List<Todo> findByCompletedOrderByCreatedAtAscIdAsc(boolean completed);
 }
