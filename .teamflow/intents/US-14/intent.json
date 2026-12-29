@@ -1,0 +1,11 @@
+{
+  "id": "US-14",
+  "issue": 14,
+  "title": "Edit todo title directly from UI",
+  "targets": [
+    "app"
+  ],
+  "revision": 1,
+  "cycle": 1,
+  "links": {}
+}
