@@ -1,0 +1,13 @@
+{
+  "id": "US-1",
+  "title": "Filter todos by status",
+  "inputs": "9df0bf741b7e25887b896e3d8d026cf9982569827093b9b6a7d9e90b5937300c",
+  "gates": {},
+  "tracks": {
+    "code": "WAITING",
+    "tests": "WAITING"
+  },
+  "stage": "SPECIFICATION",
+  "status": "DRAFT",
+  "reason": "Finish acceptance criteria with AC-01 etc."
+}

@@ -1,0 +1,32 @@
+{
+  "workspace": "tien-nm2005/vite-springboot-quick",
+  "roles": {
+    "G1": [
+      "tien-nm2005"
+    ],
+    "G2": [
+      "tien-nm2005"
+    ],
+    "G3": [
+      "reptien-nm2005"
+    ],
+    "G4": [
+      "tien-nm2005"
+    ]
+  },
+  "repos": {
+    "app": {
+      "repo": "tien-nm2005/todo-app",
+      "base": "main",
+      "app": "github-actions",
+      "checks": [
+        "Backend (build + test)",
+        "Frontend (lint + build)"
+      ]
+    }
+  },
+  "e2e": {
+    "repo": "tien-nm2005/todo-app",
+    "workflow": ".github/workflows/teamflow-e2e.yml"
+  }
+}

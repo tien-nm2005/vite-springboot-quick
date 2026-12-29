@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.demo.backend.todo.TodoDtos.CreateTodoRequest;
@@ -29,8 +30,13 @@ public class TodoController {
     private final TodoService service;
 
     @GetMapping
-    public List<TodoResponse> list() {
-        return service.findAll();
+    public List<TodoResponse> list(@RequestParam(defaultValue = "ALL") String status) {
+        try {
+            TodoStatus todoStatus = TodoStatus.valueOf(status.toUpperCase());
+            return service.findAll(todoStatus);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid status parameter. Must be one of: ALL, ACTIVE, COMPLETED");
+        }
     }
 
     @GetMapping("/{id}")

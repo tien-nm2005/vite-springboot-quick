@@ -134,6 +134,35 @@ button.ghost:hover {
   color: var(--danger);
 }
 
+.filter-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.filter-buttons button {
+  flex: 1;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  border: 1px solid var(--border);
+}
+
+.filter-buttons button.active {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.filter-buttons button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+
+.filter-buttons button.active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 90%, var(--accent-text));
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

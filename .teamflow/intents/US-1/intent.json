@@ -1,0 +1,11 @@
+{
+  "id": "US-1",
+  "issue": 1,
+  "title": "Filter todos by status",
+  "targets": [
+    "app"
+  ],
+  "revision": 1,
+  "cycle": 1,
+  "links": {}
+}
