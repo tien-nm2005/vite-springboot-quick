@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { createTodo, deleteTodo, getHello, listTodos, updateTodo } from './api/todos.js';
 
 function App() {
   const [hello, setHello] = useState(null);
   const [todos, setTodos] = useState([]);
+  const [filter, setFilter] = useState('ALL');
   const [status, setStatus] = useState('loading'); // loading | ready | offline
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
@@ -11,7 +12,7 @@ function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([getHello({ signal: controller.signal }), listTodos({ signal: controller.signal })])
+    Promise.all([getHello({ signal: controller.signal }), listTodos(filter, { signal: controller.signal })])
       .then(([helloResponse, todoList]) => {
         setHello(helloResponse);
         setTodos(todoList);
@@ -21,7 +22,7 @@ function App() {
         if (err.name !== 'AbortError') setStatus('offline');
       });
     return () => controller.abort();
-  }, []);
+  }, [filter]);
 
   async function run(action) {
     setError('');
@@ -41,7 +42,9 @@ function App() {
     run(async () => {
       try {
         const todo = await createTodo(text);
-        setTodos((current) => [...current, todo]);
+        if (filter === 'ALL' || (filter === 'ACTIVE' && !todo.completed)) {
+          setTodos((current) => [...current, todo]);
+        }
       } catch (err) {
         setTitle((current) => current || text); // give the text back if saving failed
         throw err;
@@ -52,7 +55,13 @@ function App() {
   const handleToggle = (todo) =>
     run(async () => {
       const updated = await updateTodo(todo.id, { completed: !todo.completed });
-      setTodos((current) => current.map((t) => (t.id === updated.id ? updated : t)));
+      if (filter === 'ALL' || 
+          (filter === 'ACTIVE' && !updated.completed) ||
+          (filter === 'COMPLETED' && updated.completed)) {
+        setTodos((current) => current.map((t) => (t.id === updated.id ? updated : t)));
+      } else {
+        setTodos((current) => current.filter((t) => t.id !== updated.id));
+      }
     });
 
   const handleDelete = (todo) =>
@@ -62,6 +71,12 @@ function App() {
     });
 
   const remaining = todos.filter((t) => !t.completed).length;
+
+  const getEmptyMessage = () => {
+    if (filter === 'ACTIVE') return 'No active todos. Great job!';
+    if (filter === 'COMPLETED') return 'No completed todos yet.';
+    return 'Nothing here yet. Add your first todo.';
+  };
 
   return (
     <main className="container">
@@ -107,7 +122,20 @@ function App() {
           </p>
         )}
 
-        {status === 'ready' && todos.length === 0 && <p className="muted">Nothing here yet. Add your first todo.</p>}
+        <div className="filter-buttons">
+          {['ALL', 'ACTIVE', 'COMPLETED'].map((filterOption) => (
+            <button
+              key={filterOption}
+              onClick={() => setFilter(filterOption)}
+              className={filter === filterOption ? 'active' : ''}
+              disabled={status !== 'ready'}
+            >
+              {filterOption}
+            </button>
+          ))}
+        </div>
+
+        {status === 'ready' && todos.length === 0 && <p className="muted">{getEmptyMessage()}</p>}
 
         <ul className="todo-list">
           {todos.map((todo) => (
