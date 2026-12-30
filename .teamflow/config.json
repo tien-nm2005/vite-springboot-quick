@@ -16,7 +16,7 @@
   },
   "repos": {
     "app": {
-      "repo": "tien-nm2005/todo-app",
+      "repo": "tien-nm2005/vite-springboot-quick",
       "base": "main",
       "app": "github-actions",
       "checks": [
@@ -26,7 +26,7 @@
     }
   },
   "e2e": {
-    "repo": "tien-nm2005/todo-app",
+    "repo": "tien-nm2005/vite-springboot-quick",
     "workflow": ".github/workflows/teamflow-e2e.yml"
   }
 }
