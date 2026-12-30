@@ -28,5 +28,10 @@
   "e2e": {
     "repo": "tien-nm2005/vite-springboot-quick",
     "workflow": ".github/workflows/teamflow-e2e.yml"
+  },
+  "specDriven": {
+    "developers": [],
+    "deployCheck": "",
+    "skills": {}
   }
 }
