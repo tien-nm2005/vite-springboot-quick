@@ -32,7 +32,8 @@ public class TodoController {
     @GetMapping
     public List<TodoResponse> list(
             @RequestParam(defaultValue = "ALL") String status,
-            @RequestParam(required = false) String color) {
+            @RequestParam(required = false) String color,
+            @RequestParam(required = false) String title) {
         TodoStatus todoStatus;
         try {
             todoStatus = TodoStatus.valueOf(status.toUpperCase());
@@ -43,7 +44,7 @@ public class TodoController {
             throw new IllegalArgumentException(
                     "Invalid color parameter. Must be one of: red, orange, yellow, green, blue, purple, none");
         }
-        return service.findAll(todoStatus, color);
+        return service.findAll(todoStatus, color, title);
     }
 
     @GetMapping("/{id}")

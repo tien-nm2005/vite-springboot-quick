@@ -1,6 +1,7 @@
 package com.demo.backend.todo;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,18 +25,27 @@ public class TodoService {
     }
 
     public List<TodoResponse> findAll(TodoStatus status) {
-        return findAll(status, null);
+        return findAll(status, null, null);
     }
 
-    /** Applies the status filter and, when {@code color} is not null, the color filter together. */
     public List<TodoResponse> findAll(TodoStatus status, String color) {
+        return findAll(status, color, null);
+    }
+
+    /**
+     * Applies the status filter, plus the color filter when {@code color} is not null, plus a
+     * case-insensitive title substring filter when {@code title} is not blank.
+     */
+    public List<TodoResponse> findAll(TodoStatus status, String color, String title) {
         List<Todo> todos = switch(status) {
             case ACTIVE -> repository.findByCompletedOrderByCreatedAtAscIdAsc(false);
             case COMPLETED -> repository.findByCompletedOrderByCreatedAtAscIdAsc(true);
             case ALL -> repository.findAllByOrderByCreatedAtAscIdAsc();
         };
+        String titleQuery = title == null ? "" : title.strip().toLowerCase(Locale.ROOT);
         return todos.stream()
                 .filter(todo -> color == null || matchesColor(todo, color))
+                .filter(todo -> titleQuery.isEmpty() || todo.getTitle().toLowerCase(Locale.ROOT).contains(titleQuery))
                 .map(TodoResponse::from)
                 .toList();
     }
