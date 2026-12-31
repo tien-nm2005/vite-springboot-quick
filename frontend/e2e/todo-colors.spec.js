@@ -109,9 +109,13 @@ test.describe('Todo colors', () => {
 
   test('AC-19.22 No color filter lists only todos without a color', async ({ page }) => {
     await addTodo(page, 'Colored', 'blue');
+    // The add form retains the previous color until the user changes it.
+    await page.getByLabel('Color for new todo').selectOption({ label: 'No color' });
     await addTodo(page, 'Plain');
+    await expect(page.getByLabel('Color of "Colored"')).toHaveValue('blue');
+    await expect(page.getByLabel('Color of "Plain"')).toHaveValue('none');
     await page.getByLabel('Filter by color').selectOption('none');
-    await expect(page.getByText('Plain', { exact: true })).toBeVisible();
     await expect(page.getByText('Colored', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Plain', { exact: true })).toBeVisible();
   });
 });
