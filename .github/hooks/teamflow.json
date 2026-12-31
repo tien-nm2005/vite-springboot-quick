@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "teamflow engine hook",
+        "bash": "if command -v teamflow >/dev/null 2>&1; then teamflow engine hook; fi",
+        "powershell": "if (Get-Command teamflow.cmd -ErrorAction SilentlyContinue) { teamflow.cmd engine hook }",
+        "timeout": 8
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "teamflow engine hook",
+        "bash": "if command -v teamflow >/dev/null 2>&1; then teamflow engine hook; fi",
+        "powershell": "if (Get-Command teamflow.cmd -ErrorAction SilentlyContinue) { teamflow.cmd engine hook }",
+        "timeout": 8
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "teamflow engine hook",
+        "bash": "if command -v teamflow >/dev/null 2>&1; then teamflow engine hook; fi",
+        "powershell": "if (Get-Command teamflow.cmd -ErrorAction SilentlyContinue) { teamflow.cmd engine hook }",
+        "timeout": 8
+      }
+    ]
+  }
+}
