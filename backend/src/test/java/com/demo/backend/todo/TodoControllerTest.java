@@ -63,6 +63,37 @@ class TodoControllerTest {
     }
 
     @Test
+    void AC_17_1_search_returns_only_todo_whose_title_contains_query() throws Exception {
+        createTodo("{\"title\":\"Alice\"}");
+        createTodo("{\"title\":\"Bob\"}");
+        createTodo("{\"title\":\"Charlie\"}");
+
+        mvc.perform(get("/api/todos").param("title", "ali"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Alice"));
+    }
+
+    @Test
+    void AC_17_2_empty_title_query_returns_all_todos() throws Exception {
+        createTodo("{\"title\":\"Alice\"}");
+        createTodo("{\"title\":\"Bob\"}");
+
+        mvc.perform(get("/api/todos").param("title", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void AC_17_3_query_without_matches_returns_empty_array() throws Exception {
+        createTodo("{\"title\":\"Alice\"}");
+
+        mvc.perform(get("/api/todos").param("title", "xyz"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void rejectsBlankTitle() throws Exception {
         mvc.perform(post("/api/todos")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -12,11 +12,12 @@ const COLOR_OPTIONS = [
 // Sent to the backend to clear a todo's color, and used by the color filter to select todos without one.
 const NO_COLOR = 'none';
 
-// Whether a todo belongs in the list for the current status and color filters.
-function matchesFilters(todo, status, color) {
+// Whether a todo belongs in the list for the current status, color and title-search filters.
+function matchesFilters(todo, status, color, search) {
   const statusMatches = status === 'ALL' || (status === 'ACTIVE' ? !todo.completed : todo.completed);
   const colorMatches = color === 'ALL' || (color === NO_COLOR ? !todo.color : todo.color === color);
-  return statusMatches && colorMatches;
+  const searchMatches = !search || todo.title.toLowerCase().includes(search.toLowerCase());
+  return statusMatches && colorMatches && searchMatches;
 }
 
 function App() {
@@ -24,6 +25,8 @@ function App() {
   const [todos, setTodos] = useState([]);
   const [filter, setFilter] = useState('ALL');
   const [colorFilter, setColorFilter] = useState('ALL');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState(''); // debounced copy of searchInput that drives fetches
   const [status, setStatus] = useState('loading'); // loading | ready | offline
   const [title, setTitle] = useState('');
   const [newColor, setNewColor] = useState('');
@@ -31,10 +34,15 @@ function App() {
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
+    const timer = setTimeout(() => setSearchQuery(searchInput), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
     const controller = new AbortController();
     Promise.all([
       getHello({ signal: controller.signal }),
-      listTodos(filter, colorFilter, { signal: controller.signal }),
+      listTodos(filter, colorFilter, searchQuery, { signal: controller.signal }),
     ])
       .then(([helloResponse, todoList]) => {
         setHello(helloResponse);
@@ -45,7 +53,7 @@ function App() {
         if (err.name !== 'AbortError') setStatus('offline');
       });
     return () => controller.abort();
-  }, [filter, colorFilter]);
+  }, [filter, colorFilter, searchQuery]);
 
   async function run(action) {
     setError('');
@@ -66,7 +74,7 @@ function App() {
     run(async () => {
       try {
         const todo = await createTodo(text, color);
-        if (matchesFilters(todo, filter, colorFilter)) {
+        if (matchesFilters(todo, filter, colorFilter, searchQuery)) {
           setTodos((current) => [...current, todo]);
         }
       } catch (err) {
@@ -77,7 +85,7 @@ function App() {
   };
 
   const applyUpdate = (updated) => {
-    if (matchesFilters(updated, filter, colorFilter)) {
+    if (matchesFilters(updated, filter, colorFilter, searchQuery)) {
       setTodos((current) => current.map((t) => (t.id === updated.id ? updated : t)));
     } else {
       setTodos((current) => current.filter((t) => t.id !== updated.id));
@@ -103,6 +111,7 @@ function App() {
   const remaining = todos.filter((t) => !t.completed).length;
 
   const getEmptyMessage = () => {
+    if (searchQuery.trim()) return `No todos match "${searchQuery.trim()}".`;
     if (filter === 'ACTIVE') return 'No active todos. Great job!';
     if (filter === 'COMPLETED') return 'No completed todos yet.';
     return 'Nothing here yet. Add your first todo.';
@@ -164,6 +173,15 @@ function App() {
             {error}
           </p>
         )}
+
+        <input
+          type="search"
+          aria-label="Search todos by title"
+          placeholder="Search by title"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          disabled={status !== 'ready'}
+        />
 
         <div className="filter-buttons">
           {['ALL', 'ACTIVE', 'COMPLETED'].map((filterOption) => (

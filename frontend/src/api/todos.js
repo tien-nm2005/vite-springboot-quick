@@ -2,10 +2,11 @@
 
 export const getHello = (options) => api.get('/api/hello', options);
 
-export const listTodos = (status = 'ALL', color = 'ALL', options = {}) => {
+export const listTodos = (status = 'ALL', color = 'ALL', title = '', options = {}) => {
   const params = new URLSearchParams();
   if (status !== 'ALL') params.append('status', status);
   if (color !== 'ALL') params.append('color', color);
+  if (title) params.append('title', title);
   const url = `/api/todos${params.toString() ? '?' + params : ''}`;
   return api.get(url, options);
 };
