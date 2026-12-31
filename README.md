@@ -93,10 +93,10 @@ docker compose up --build
 | Method | Path              | Description                                 |
 | ------ | ----------------- | ------------------------------------------- |
 | GET    | `/api/hello`      | `{ "message": "...", "timestamp": "..." }`  |
-| GET    | `/api/todos`      | List todos                                  |
+| GET    | `/api/todos`      | List todos; optional `?status=` and `?color=` filters (`none` = no color) |
 | GET    | `/api/todos/{id}` | Get one todo (404 if missing)               |
-| POST   | `/api/todos`      | Create: `{ "title": "Buy milk" }`           |
-| PATCH  | `/api/todos/{id}` | Partial update: `{ "completed": true }`     |
+| POST   | `/api/todos`      | Create: `{ "title": "Buy milk", "color": "green" }` (`color` optional) |
+| PATCH  | `/api/todos/{id}` | Partial update: `{ "completed": true }` or `{ "color": "none" }` to clear the color |
 | DELETE | `/api/todos/{id}` | Delete                                      |
 | GET    | `/actuator/health`| Health check                                |
 

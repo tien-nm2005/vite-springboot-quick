@@ -203,6 +203,54 @@ button.ghost:hover {
   text-decoration: line-through;
 }
 
+.swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+}
+.swatch--none {
+  background: #9ca3af;
+}
+.swatch--red {
+  background: #dc2626;
+}
+.swatch--orange {
+  background: #ea580c;
+}
+.swatch--yellow {
+  background: #eab308;
+}
+.swatch--green {
+  background: #16a34a;
+}
+.swatch--blue {
+  background: #2563eb;
+}
+.swatch--purple {
+  background: #9333ea;
+}
+
+.todo-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+.todo-actions select,
+.add-form select,
+.filter-buttons select {
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
