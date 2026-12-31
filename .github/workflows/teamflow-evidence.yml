@@ -1,0 +1,78 @@
+name: Teamflow evidence
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    if: startsWith(github.event.pull_request.body, 'Teamflow v4 US-')
+    name: Teamflow test reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      ids: ${{ steps.plan.outputs.ids }}
+      key: ${{ steps.plan.outputs.key }}
+      passed: ${{ steps.collect.outputs.passed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: plan
+        name: Read the approved plan and AC identifiers
+        run: python3 .github/scripts/teamflow_evidence.py plan
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Run backend tests on H2
+        working-directory: backend
+        env:
+          DB_URL: 'jdbc:h2:mem:tests;DB_CLOSE_DELAY=-1'
+        run: |
+          chmod +x ./mvnw
+          bash ./mvnw -B clean test
+      - name: Install frontend and Chromium
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Run Playwright with its isolated Spring Boot and Vite servers
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/teamflow-playwright.json
+        run: ./node_modules/.bin/playwright test --forbid-only --retries=0 --reporter=list,json
+      - id: collect
+        name: Match Surefire and Playwright results to acceptance criteria
+        run: python3 .github/scripts/teamflow_evidence.py collect
+
+  evidence:
+    needs: suite
+    if: ${{ !cancelled() && needs.suite.outputs.ids != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        ac: ${{ fromJSON(needs.suite.outputs.ids) }}
+    name: Evidence ${{ matrix.ac }} ${{ needs.suite.outputs.key }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Require a successful suite and an executed passing test
+        env:
+          AC: ${{ matrix.ac }}
+          SUITE: ${{ needs.suite.result }}
+          PASSED: ${{ contains(fromJSON(needs.suite.outputs.passed || '[]'), matrix.ac) }}
+        run: |
+          if [[ "$SUITE" != success || "$PASSED" != true ]]; then
+            echo "::error::Missing or unsuccessful evidence for $AC. See Teamflow test reports."
+            exit 1
+          fi
+          echo "Verified $AC on ${{ github.event.pull_request.head.sha }}"

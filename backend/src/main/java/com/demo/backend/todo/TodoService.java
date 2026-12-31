@@ -24,12 +24,20 @@ public class TodoService {
     }
 
     public List<TodoResponse> findAll(TodoStatus status) {
+        return findAll(status, null);
+    }
+
+    /** Applies the status filter and, when {@code color} is not null, the color filter together. */
+    public List<TodoResponse> findAll(TodoStatus status, String color) {
         List<Todo> todos = switch(status) {
             case ACTIVE -> repository.findByCompletedOrderByCreatedAtAscIdAsc(false);
             case COMPLETED -> repository.findByCompletedOrderByCreatedAtAscIdAsc(true);
             case ALL -> repository.findAllByOrderByCreatedAtAscIdAsc();
         };
-        return todos.stream().map(TodoResponse::from).toList();
+        return todos.stream()
+                .filter(todo -> color == null || matchesColor(todo, color))
+                .map(TodoResponse::from)
+                .toList();
     }
 
     public TodoResponse findById(Long id) {
@@ -38,7 +46,7 @@ public class TodoService {
 
     @Transactional
     public TodoResponse create(CreateTodoRequest request) {
-        return TodoResponse.from(repository.save(new Todo(request.title().strip())));
+        return TodoResponse.from(repository.save(new Todo(request.title().strip(), request.color())));
     }
 
     @Transactional
@@ -50,12 +58,19 @@ public class TodoService {
         if (request.completed() != null) {
             todo.setCompleted(request.completed());
         }
+        if (request.color() != null) {
+            todo.setColor(TodoColor.NONE.equals(request.color()) ? null : request.color());
+        }
         return TodoResponse.from(todo);
     }
 
     @Transactional
     public void delete(Long id) {
         repository.delete(getOrThrow(id));
+    }
+
+    private static boolean matchesColor(Todo todo, String color) {
+        return TodoColor.NONE.equals(color) ? todo.getColor() == null : color.equals(todo.getColor());
     }
 
     private Todo getOrThrow(Long id) {

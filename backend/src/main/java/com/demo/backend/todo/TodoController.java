@@ -30,13 +30,20 @@ public class TodoController {
     private final TodoService service;
 
     @GetMapping
-    public List<TodoResponse> list(@RequestParam(defaultValue = "ALL") String status) {
+    public List<TodoResponse> list(
+            @RequestParam(defaultValue = "ALL") String status,
+            @RequestParam(required = false) String color) {
+        TodoStatus todoStatus;
         try {
-            TodoStatus todoStatus = TodoStatus.valueOf(status.toUpperCase());
-            return service.findAll(todoStatus);
+            todoStatus = TodoStatus.valueOf(status.toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Invalid status parameter. Must be one of: ALL, ACTIVE, COMPLETED");
         }
+        if (color != null && !TodoColor.isFilterValue(color)) {
+            throw new IllegalArgumentException(
+                    "Invalid color parameter. Must be one of: red, orange, yellow, green, blue, purple, none");
+        }
+        return service.findAll(todoStatus, color);
     }
 
     @GetMapping("/{id}")

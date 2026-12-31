@@ -33,8 +33,17 @@ public class Todo {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Palette name from {@link TodoColor}, or null when the todo has no color. */
+    @Column(length = 10)
+    private String color;
+
     public Todo(String title) {
         this.title = title;
+    }
+
+    public Todo(String title, String color) {
+        this.title = title;
+        this.color = color;
     }
 
     @PrePersist

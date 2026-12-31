@@ -1,18 +1,41 @@
 ﻿import { useEffect, useState } from 'react';
 import { createTodo, deleteTodo, getHello, listTodos, updateTodo } from './api/todos.js';
 
+const COLOR_OPTIONS = [
+  { value: 'red', label: 'Red' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'yellow', label: 'Yellow' },
+  { value: 'green', label: 'Green' },
+  { value: 'blue', label: 'Blue' },
+  { value: 'purple', label: 'Purple' },
+];
+// Sent to the backend to clear a todo's color, and used by the color filter to select todos without one.
+const NO_COLOR = 'none';
+
+// Whether a todo belongs in the list for the current status and color filters.
+function matchesFilters(todo, status, color) {
+  const statusMatches = status === 'ALL' || (status === 'ACTIVE' ? !todo.completed : todo.completed);
+  const colorMatches = color === 'ALL' || (color === NO_COLOR ? !todo.color : todo.color === color);
+  return statusMatches && colorMatches;
+}
+
 function App() {
   const [hello, setHello] = useState(null);
   const [todos, setTodos] = useState([]);
   const [filter, setFilter] = useState('ALL');
+  const [colorFilter, setColorFilter] = useState('ALL');
   const [status, setStatus] = useState('loading'); // loading | ready | offline
   const [title, setTitle] = useState('');
+  const [newColor, setNewColor] = useState('');
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([getHello({ signal: controller.signal }), listTodos(filter, { signal: controller.signal })])
+    Promise.all([
+      getHello({ signal: controller.signal }),
+      listTodos(filter, colorFilter, { signal: controller.signal }),
+    ])
       .then(([helloResponse, todoList]) => {
         setHello(helloResponse);
         setTodos(todoList);
@@ -22,7 +45,7 @@ function App() {
         if (err.name !== 'AbortError') setStatus('offline');
       });
     return () => controller.abort();
-  }, [filter]);
+  }, [filter, colorFilter]);
 
   async function run(action) {
     setError('');
@@ -37,12 +60,13 @@ function App() {
     event.preventDefault();
     if (adding) return;
     const text = title;
+    const color = newColor || null;
     setAdding(true);
     setTitle(''); // clear right away so the user can keep typing
     run(async () => {
       try {
-        const todo = await createTodo(text);
-        if (filter === 'ALL' || (filter === 'ACTIVE' && !todo.completed)) {
+        const todo = await createTodo(text, color);
+        if (matchesFilters(todo, filter, colorFilter)) {
           setTodos((current) => [...current, todo]);
         }
       } catch (err) {
@@ -52,16 +76,22 @@ function App() {
     }).finally(() => setAdding(false));
   };
 
+  const applyUpdate = (updated) => {
+    if (matchesFilters(updated, filter, colorFilter)) {
+      setTodos((current) => current.map((t) => (t.id === updated.id ? updated : t)));
+    } else {
+      setTodos((current) => current.filter((t) => t.id !== updated.id));
+    }
+  };
+
   const handleToggle = (todo) =>
     run(async () => {
-      const updated = await updateTodo(todo.id, { completed: !todo.completed });
-      if (filter === 'ALL' || 
-          (filter === 'ACTIVE' && !updated.completed) ||
-          (filter === 'COMPLETED' && updated.completed)) {
-        setTodos((current) => current.map((t) => (t.id === updated.id ? updated : t)));
-      } else {
-        setTodos((current) => current.filter((t) => t.id !== updated.id));
-      }
+      applyUpdate(await updateTodo(todo.id, { completed: !todo.completed }));
+    });
+
+  const handleColorChange = (todo, color) =>
+    run(async () => {
+      applyUpdate(await updateTodo(todo.id, { color }));
     });
 
   const handleDelete = (todo) =>
@@ -111,6 +141,19 @@ function App() {
             maxLength={200}
             disabled={status !== 'ready'}
           />
+          <select
+            aria-label="Color for new todo"
+            value={newColor}
+            onChange={(e) => setNewColor(e.target.value)}
+            disabled={status !== 'ready'}
+          >
+            <option value="">No color</option>
+            {COLOR_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
           <button type="submit" disabled={status !== 'ready' || adding || !title.trim()}>
             Add
           </button>
@@ -133,6 +176,20 @@ function App() {
               {filterOption}
             </button>
           ))}
+          <select
+            aria-label="Filter by color"
+            value={colorFilter}
+            onChange={(e) => setColorFilter(e.target.value)}
+            disabled={status !== 'ready'}
+          >
+            <option value="ALL">All colors</option>
+            <option value={NO_COLOR}>No color</option>
+            {COLOR_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         {status === 'ready' && todos.length === 0 && <p className="muted">{getEmptyMessage()}</p>}
@@ -142,11 +199,30 @@ function App() {
             <li key={todo.id} className={todo.completed ? 'done' : undefined}>
               <label>
                 <input type="checkbox" checked={todo.completed} onChange={() => handleToggle(todo)} />
+                <span
+                  className={`swatch swatch--${todo.color ?? 'none'}`}
+                  role="img"
+                  aria-label={todo.color ? `Color: ${todo.color}` : 'No color'}
+                />
                 <span>{todo.title}</span>
               </label>
-              <button className="ghost" onClick={() => handleDelete(todo)} aria-label={`Delete "${todo.title}"`}>
-                ✕
-              </button>
+              <div className="todo-actions">
+                <select
+                  aria-label={`Color of "${todo.title}"`}
+                  value={todo.color ?? NO_COLOR}
+                  onChange={(e) => handleColorChange(todo, e.target.value)}
+                >
+                  <option value={NO_COLOR}>No color</option>
+                  {COLOR_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <button className="ghost" onClick={() => handleDelete(todo)} aria-label={`Delete "${todo.title}"`}>
+                  ✕
+                </button>
+              </div>
             </li>
           ))}
         </ul>
