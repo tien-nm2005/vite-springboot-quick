@@ -113,8 +113,8 @@ test.describe('Todo colors', () => {
     await page.getByLabel('Color for new todo').selectOption({ label: 'No color' });
     await addTodo(page, 'Plain');
     await expect(page.getByLabel('Color of "Colored"')).toHaveValue('blue');
-    await expect(page.getByLabel('Color of "Plain"')).toHaveValue('none');
-    await page.getByLabel('Filter by color').selectOption('none');
+    await expect(page.getByLabel('Color of "Plain"').locator('option:checked')).toHaveText('No color');
+    await page.getByLabel('Filter by color').selectOption({ label: 'No color' });
     await expect(page.getByText('Colored', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Plain', { exact: true })).toBeVisible();
   });
